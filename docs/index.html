@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Blending inheritance swamps a variant; particulate selection does not</title>
+  <style>
+    :root { color-scheme: light; }
+    body {
+      margin: 0 auto;
+      max-width: 42rem;
+      padding: 2.5rem 1.25rem 4rem;
+      font: 1.05rem/1.55 Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+      color: #1c1915;
+      background: #faf7f2;
+    }
+    h1 { font-size: 1.7rem; line-height: 1.25; font-weight: 600; }
+    h2 { font-size: 1.2rem; margin-top: 2rem; font-weight: 600; }
+    code, pre { font-family: "Iowan Old Style", Georgia, serif; }
+    code { font-size: 0.95em; }
+    a { color: #1c3f6e; }
+    table { border-collapse: collapse; width: 100%; font-size: 0.95rem; }
+    th, td { text-align: left; vertical-align: top; padding: 0.35rem 0.6rem 0.35rem 0; border-bottom: 1px solid #e4ddd2; }
+    th { font-weight: 600; }
+  </style>
+</head>
+<body>
+  <h1>Blending inheritance swamps a variant; particulate selection does not</h1>
+
+  <p>In these models, a deviation that is averaged with the population mean every generation is halved each time and tends to zero, while under haploid selection at one locus a favoured allele's frequency strictly increases and tends to one.</p>
+
+  <p>Lean checks those steps in the models as defined here; it does not show that the models describe real organisms, and the definitions — one locus, constant fitness, an infinite population, and blending as the parental average — are premises, not data.</p>
+
+  <h2>Darwin's error</h2>
+  <p>In <em>On the Origin of Species</em> (1859), chapter IV, Darwin argued that heritable variation, together with the fact that more individuals are born than can survive, causes favourable variation to accumulate. He assumed blending inheritance: an offspring's trait is a mixture of its parents'. That assumption is wrong for Mendelian heredity, and it is the assumption Fleeming Jenkin turned against the argument in the <em>North British Review</em> (1867). Under blending, a rare favourable variant is halved at each crossing with an ordinary mate, so the advantage is swamped. The proofs make that heredity premise explicit. Names and dates only: nothing here is offered as a quotation.</p>
+
+  <h2>What is formalized</h2>
+  <p>Everything is over the rational numbers, from Lean's standard library. Mathlib is not used. There is no <code>sorry</code> and no extra <code>axiom</code>.</p>
+  <p><strong>Blending.</strong> <code>blendDeviation d n</code> is the deviation from the mean of a descendant that mates with an average individual for <code>n</code> generations. Each step halves it, so the value is <code>d / 2^n</code>, which tends to 0. An advantage proportional to the current deviation tends to 0 as well, and no positive gap persists at every generation.</p>
+  <p><strong>Particulate selection.</strong> One haploid locus, two alleles, infinite population, constant relative fitness <code>1 + s</code> against <code>1</code>. The recursion is <code>p' = p (1 + s) / (1 + s p)</code>. For <code>s &gt; 0</code> and <code>p</code> strictly between 0 and 1, <code>p'</code> is strictly larger than <code>p</code> and still strictly between 0 and 1; the iterates are strictly increasing and tend to 1; the change from the starting frequency is eventually bounded away from zero. If <code>s = 0</code>, the frequency is unchanged, so variation is kept. Diploid selection is not formalized.</p>
+  <p><strong>The tie.</strong> <code>blending_swamped_particulate_fixed</code> is only the conjunction of those facts. It does not put both mechanisms in one dynamical system.</p>
+  <p><strong>Variance, with no new variation.</strong> If the next generation is every ordered pair of parents from a finite list, offspring trait the parental average, the mean is unchanged and the population variance is halved. After <code>n</code> such rounds the variance is the original variance over <code>2^n</code>, so it tends to 0.</p>
+
+  <h2>Axioms</h2>
+  <p>Every main theorem depends on <code>propext</code>, <code>Classical.choice</code>, and <code>Quot.sound</code>. Those are the kernel axioms already used to build Lean's integers and rationals; a rational carries a proof that the fraction is in lowest terms, and that proof is what brings the three axioms in. They are not assumptions about organisms or selection.</p>
+
+  <h2>Main theorems</h2>
+  <table>
+    <thead><tr><th>Theorem</th><th>What it says</th></tr></thead>
+    <tbody>
+      <tr><td><code>blendDeviation_step</code></td><td>Each crossing with the mean halves the deviation.</td></tr>
+      <tr><td><code>blendDeviation_eq</code></td><td>After n crossings the deviation is d / 2^n.</td></tr>
+      <tr><td><code>blendDeviation_tendsTo_zero</code></td><td>That deviation tends to 0.</td></tr>
+      <tr><td><code>blendingAdvantage_eq</code></td><td>That advantage equals the deviation of the scaled initial value c d.</td></tr>
+      <tr><td><code>blendingAdvantage_tendsTo_zero</code></td><td>An advantage proportional to the deviation tends to 0.</td></tr>
+      <tr><td><code>blending_no_persistent_gap</code></td><td>No positive lower bound holds for every generation.</td></tr>
+      <tr><td><code>variance_eq_raw</code></td><td>Variance equals the mean of squares minus the square of the mean.</td></tr>
+      <tr><td><code>mean_pairAverages</code></td><td>Random blending preserves the mean.</td></tr>
+      <tr><td><code>variance_pairAverages</code></td><td>Random blending halves the variance.</td></tr>
+      <tr><td><code>variance_blendGenerations</code></td><td>After n rounds the variance is v / 2^n.</td></tr>
+      <tr><td><code>variance_blendGenerations_tendsTo_zero</code></td><td>With no new variation, variance tends to 0.</td></tr>
+      <tr><td><code>haploidStep_increment</code></td><td>p' − p = s p (1 − p) / (1 + s p).</td></tr>
+      <tr><td><code>haploidStep_one_sub</code></td><td>1 − p' = (1 − p) / (1 + s p).</td></tr>
+      <tr><td><code>haploidStep_gt</code></td><td>For s &gt; 0 and p in (0, 1), p' &gt; p.</td></tr>
+      <tr><td><code>haploidStep_mem_open</code></td><td>p' stays in (0, 1).</td></tr>
+      <tr><td><code>haploidStep_neutral</code></td><td>If s = 0, then p' = p.</td></tr>
+      <tr><td><code>haploidIter_neutral</code></td><td>Neutrality leaves every iterate equal to p.</td></tr>
+      <tr><td><code>haploidIter_bounds</code></td><td>Every iterate stays in (0, 1) and is at least p.</td></tr>
+      <tr><td><code>haploidIter_strict_step</code></td><td>The iterates are strictly increasing.</td></tr>
+      <tr><td><code>haploidIter_gap_le</code></td><td>The distance to 1 shrinks at least geometrically.</td></tr>
+      <tr><td><code>haploidIter_tendsTo_one</code></td><td>The frequency tends to 1.</td></tr>
+      <tr><td><code>haploidIter_change_bounded_away</code></td><td>p_n − p is eventually at least some positive rational.</td></tr>
+      <tr><td><code>blending_swamped_particulate_fixed</code></td><td>The conjunction of the swamping facts and the fixation facts.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>What was not proved</h2>
+  <p>Diploid selection, drift, mutation, and any claim that these models describe real populations. Also not proved: a single recursion in which selection and blending act together. The comparison is between the two models.</p>
+</body>
+</html>
